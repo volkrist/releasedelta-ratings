@@ -46,6 +46,18 @@ The templates use aggregate counts only and contain no network calls. Keep each 
 
 For a custom export, [request an integration](https://github.com/volkrist/releasedelta-ratings/issues) with invented rows and the output format you need.
 
+## From review events to release comparisons
+
+Run the [offline Review Expert example](review-events.mjs) with Node.js 20 or later. This independent example follows the [public webhook sample](https://review.expert/integrations/webhooks). It uses invented events and needs no account.
+
+```sh
+node review-events.mjs > markets.json
+```
+
+Open `markets.json` in [ReleaseDelta Portfolio](https://release-delta-reviews.lithegleam2.chatgpt.site/portfolio?utm_source=github&utm_medium=example&utm_campaign=events). The US row goes from 2 of 50 low ratings to 6 of 50, an increase of 8 percentage points. The GB sample lacks a second version, so the script lists it separately on stderr.
+
+For your own local analysis, import `compareEvents` and pass verified events plus `{app, store, previous, current}`. Use matching time windows, unfiltered ratings, and the app's external ID. The function returns counts by country, incomplete markets and skipped-event totals. It deduplicates within the supplied batch and rejects conflicting edits. It does not receive live webhooks or persist events. Keep raw customer data out of public issues.
+
 ## For developers
 
 Run `node ratings-check.mjs` from this folder to check the parser and the comparison using Node.js. No install step is required.
