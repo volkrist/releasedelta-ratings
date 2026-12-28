@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Free app ratings comparison by version | ReleaseDelta</title>
+<meta name="description" content="Compare 1–2 star review rates and average ratings for two app versions. Open a CSV or JSON file locally and export a QA summary. No account or key needed.">
+<link rel="canonical" href="https://release-delta-reviews.lithegleam2.chatgpt.site/ratings.html">
+<meta property="og:title" content="Did low ratings actually go up?">
+<meta property="og:description" content="Compare app releases in your browser with a free CSV or JSON report. No sign-up.">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#11312b;background:#f3f7f5;font:16px/1.55 system-ui,sans-serif}nav,main{padding:0 max(5%,(100% - 960px)/2)}nav,nav a,.flex,.opts,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{justify-content:space-between;color:white;background:#0d302c;padding-block:14px}nav a{color:inherit;font-size:15px}.logo{font-size:22px;font-weight:740;letter-spacing:-1px;text-decoration:none;gap:8px}a{color:#0c685b;text-underline-offset:4px}h1,h2,p{margin:0}h1{font-size:clamp(34px,5vw,58px);line-height:1.06;letter-spacing:-.05em;text-wrap:balance}h2{font-size:22px;line-height:1.2;letter-spacing:-.03em}.intro{margin:38px auto 24px}.intro p{max-width:750px;margin:12px 0 20px;font-size:18px}p,details{color:#405f58}button,.picker,select{background:white;border:1px solid #bbd0c7;color:#11312b;border-radius:8px;font:600 15px/1.5 system-ui;padding:10px 15px;cursor:pointer}button:hover,.picker:hover{background:#e0efeb}.picker{background:#d1fa69;border-color:#bcd95e;position:relative;overflow:hidden}.picker input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+:focus-visible,.picker:focus-within{outline:3px solid #2781cf;outline-offset:3px}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600}code{color:#114d41;overflow-wrap:anywhere}.box{background:white;border:1px solid #ccded5;border-radius:16px;padding:clamp(17px,3vw,32px);margin:20px auto}#label{font:700 14px/1.4 monospace;text-transform:uppercase;letter-spacing:.07em;color:#11705f}.opts{margin:16px 0 20px}.opts label{flex:1;min-width:135px;font-size:14px;color:#3b5a51;font-weight:600}select{appearance:none;width:100%;margin-top:5px;padding-right:30px;background:#fafcfb url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23103731' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center}
+#result{border-block:1px solid #dae5de;padding-block:22px;margin:15px 0}#verdict{font-size:clamp(23px,3.2vw,31px)}.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:20px 0}.data{display:flex;flex-direction:column;align-items:start;gap:5px;min-width:0}.data div{height:14px;width:100%;background:#edf3f1;border-radius:4px;overflow:hidden}.data i{background:#7da8a0;height:100%;display:block}.data+.data i{background:#027864}.data b{font-size:36px;line-height:1.2;letter-spacing:-1.4px}.data span{font-size:15px;overflow-wrap:anywhere;color:#395951}.data strong{overflow-wrap:anywhere}#summary{font-weight:600;color:#163d36}#caveat,#info,#status{font-size:14px;overflow-wrap:anywhere}#info{margin:6px 0}#warn{color:#9e3618;font-weight:600;overflow-wrap:anywhere}.cta{margin:24px 0}.cta p{margin:8px 0 10px}footer{border-top:1px solid #c2d4cd;padding:14px 0 36px;justify-content:space-between;font-size:15px}#status{color:#135852}button:disabled{opacity:.5;cursor:default}
+@media(max-width:570px){.intro{margin:25px 0 18px}.intro p{font-size:16px}nav a{font-size:14px}.logo{font-size:19px}.opts,.flex{gap:8px}button,.picker,select{font-size:14px;padding:9px 10px}select{padding-right:30px}.data b{font-size:28px}.pair{gap:12px}.data span{font-size:14px}.opts label{min-width:105px}}
+</style>
+</head>
+<body>
+<nav><a class="logo" href="https://release-delta-reviews.lithegleam2.chatgpt.site/"><svg viewBox="0 0 36 32" width="26" aria-hidden="true"><path fill="#d1fa69" d="M0 30 18 1l18 29H24L18 19l-6 11Z"/></svg>ReleaseDelta</a><a href="https://rapidapi.com/AlexSHVETSOV/api/releasedelta-app-review-analytics">Review analytics API</a></nav>
+<main>
+<div class="intro"><h1>Did low ratings actually go up?</h1>
+<p>Compare two app versions and get a short QA report. Your CSV or JSON stays in this browser. No account or API key needed.</p>
+<div class="flex"><label class="picker">Open CSV or JSON<input aria-label="Open CSV or JSON" id="file" type="file" accept=".csv,.json,text/csv,application/json"></label><button id="demo">Reset to sample</button><button id="download">Get sample CSV</button></div>
+<details><summary>What data do I need?</summary>
+<p>One row per review, with <code>version</code> and <code>rating</code> (1–5). Use UTF-8 CSV with commas or a JSON array. Other accepted headers include <code>appVersion</code>, <code>App Version Name</code>, <code>Star Rating</code> and <code>score</code>.</p>
+<p>Use all star ratings from one app, platform, market and language. Choose comparable time windows. Deduplicate edited reviews first. If IDs are present, a repeated ID stops the import. Rows without a version and app summaries are skipped. This tool ignores review text. Maximum file size is 8 MiB.</p>
+</details></div>
+<p id="warn" role="alert"></p>
+<section class="box" id="panel">
+<div id="label">Sample data</div>
+<p id="info"></p>
+<div class="opts" translate="no"><label>Previous version<select id="before"></select></label><label>Current version<select id="after"></select></label></div>
+<div id="result" aria-live="polite">
+<h2 id="verdict"></h2>
+<div class="pair">
+<div class="data"><strong id="name0"></strong><b id="pct0"></b><div><i id="bar0"></i></div><span id="count0"></span><span id="avg0"></span></div>
+<div class="data"><strong id="name1"></strong><b id="pct1"></b><div><i id="bar1"></i></div><span id="count1"></span><span id="avg1"></span></div>
+</div>
+<p id="summary"></p><p id="caveat"></p></div>
+<div class="flex"><button id="save">Download QA report</button><button id="copy">Copy summary</button><span role="status" id="status"></span></div></section>
+<div class="cta"><h2>Which complaints changed?</h2><p>Check crashes, sign-in, payments and five other topics using anonymized review text. Explore a worked example or automate a weekly report.</p>
+<div class="flex"><a href="https://release-delta-reviews.lithegleam2.chatgpt.site/#login">See a sign-in example</a><a href="https://rapidapi.com/AlexSHVETSOV/api/releasedelta-app-review-analytics/discussions">Ask about an integration</a></div></div>
+<footer><span>ReleaseDelta · Alex Shvetsov</span><a href="https://release-delta-reviews.lithegleam2.chatgpt.site/guides/compare-app-reviews-by-version">Review export guide</a></footer>
+</main>
+<script id="engine">
+"use strict";
+function parseCSV(input){
+  const rows=[];let cell="",row=[],quoted=false,closed=false;
+  for(let i=0;i<input.length;i++){
+    const c=input[i];
+    if(quoted){
+      if(c==='"' && input[i+1]==='"'){cell+='"';i++}
+      else if(c==='"'){quoted=false;closed=true}
+      else cell+=c;
+    }else if(c===','||c==='\r'||c==='\n'){
+      row.push(cell);cell="";closed=false;
+      if(c!==','){
+        if(row.length>1||row[0].trim())rows.push(row);
+        row=[];if(c==='\r'&&input[i+1]==='\n')i++;
+      }
+    }else if(closed || (c==='"'&&cell))throw Error("Check quotes in your CSV file.");
+    else if(c==='"')quoted=true;
+    else cell+=c;
+    if(row.length>500||rows.length>120000)throw Error("Please use a smaller table.");
+  }
+  if(quoted)throw Error("Unclosed quote in your CSV file.");
+  if(cell||row.length||closed)rows.push([...row,cell]);
+  const headers=rows.shift();
+  if(!headers||headers.length<2)throw Error("Provide comma-separated version and rating columns.");
+  if(new Set(headers.map(key)).size!==headers.length)throw Error("Column names must be unique.");
+  return rows.map((r,i)=>{
+    if(r.length!==headers.length)throw Error("Check column count on data row "+(i+1)+".");
+    return Object.fromEntries(headers.map((k,j)=>[k,r[j]]));
+  });
+}
+function key(v){return v.trim().toLowerCase().replace(/[ _-]/g,'')}
+function read(input){
+  const cleaned=input.replace(/^\uFEFF/,'').trim();
+  const rows=/^[\[{]/.test(cleaned)?JSON.parse(cleaned):parseCSV(cleaned);
+  if(!Array.isArray(rows)||!rows.length||rows.length>120000)throw Error("Choose a CSV or JSON array with 1 to 120,000 reviews.");
+  const groups=new Map(),ids=new Set();let skipped=0,scope=null,withID=null;
+  for(let i=0;i<rows.length;i++){
+    const row=rows[i];const fail=(msg)=>{throw Error("Data row "+(i+1)+" "+msg)};
+    if(!row||typeof row!=="object"||Array.isArray(row))fail("is not a review.");
+    const obj=Object.fromEntries(Object.entries(row).map(([k,v])=>[key(k),v]));
+    function get(...ks){
+      for(const k of ks){
+        const v=obj[k];
+        if(v==null||v==="")continue;
+        if(typeof v!=="string"&&!(typeof v==="number"&&Number.isSafeInteger(v)))fail("has an invalid "+k+" value.");
+        if(String(v).trim())return String(v).trim();
+      }
+      return "";
+    }
+    if(get("type")==="app-details"){skipped++;continue}
+    const v=get("version","appversion","appversionname","versionname");
+    if(!v){skipped++;continue}
+    if(v.length>100||/[\x00-\x1f]/.test(v))fail("has an invalid version.");
+    const rating=get("rating","starrating","score","stars");
+    if(!/^[1-5]$/.test(rating))fail("needs one rating from 1 to 5.");
+    const id=get("reviewid","id","reviewkey");
+    if(withID===null)withID=!!id;
+    if(withID!==!!id)fail("is inconsistent with other rows. Check missing review IDs.");
+    if(id&&ids.has(id))fail("repeats a review ID. Keep only the latest revision of each ID.");
+    if(id)ids.add(id);
+    const group=[get("appid","packagename","bundleid"),get("store","platform"),get("country","searchcountry"),get("language","languagecode","reviewerlanguage")].map(x=>x.toLowerCase());
+    if(scope&&scope.some((x,i)=>x!==group[i]))fail("belongs to a different group. Select one app, platform, country and language.");
+    scope=group;
+    if(!groups.has(v))groups.set(v,{total:0,sum:0,low:0});
+    const g=groups.get(v);g.total++;g.sum+=Number(rating);if(Number(rating)<=2)g.low++;
+  }
+  if(groups.size<2)throw Error("Need at least two version labels. Check version and rating columns.");
+  if(groups.size>1500)throw Error("Too many versions. Check your version column.");
+  return {groups,skipped,used:rows.length-skipped,withID};
+}
+function stats(g){return {...g,rate:100*g.low/g.total,avg:g.sum/g.total}}
+function compare(groups,prev,next){
+  if(!groups.has(prev)||!groups.has(next)||prev===next)throw Error("Choose two different versions.");
+  const a=stats(groups.get(prev)),b=stats(groups.get(next));
+  return {a,b,points:b.rate-a.rate,stars:b.avg-a.avg};
+}
+function sample(){
+  const rows=["version,rating"];
+  for(let i=0;i<100;i++)rows.push("2.4,"+(i<4?1:4));
+  for(let i=0;i<200;i++)rows.push("2.5,"+(i<6?1:4));
+  return rows.join("\r\n");
+}
+</script>
+<script>
+const el=id=>document.getElementById(id),write=(id,t)=>el(id).textContent=t;
+const fmt=n=>Number(n.toFixed(2)),signed=n=>(fmt(n)>0?"+":"")+fmt(n);
+let table,report="",seq=0;
+function draw(){
+  report="";write("warn","");write("status","");
+  const prev=el("before").value,next=el("after").value;
+  el("result").hidden=true;el("save").disabled=el("copy").disabled=true;
+  if(!prev||!next)return;
+  try{
+    const {a,b,points,stars}=compare(table.groups,prev,next);
+    const delta=Math.abs(fmt(points));
+    const heading=delta?"Low ratings "+(points>0?"rose":"fell")+" by "+delta+" percentage point"+(delta===1?"":"s"):"No change in low ratings at two decimal places";
+    write("verdict",heading);
+    const lines=[el("label").textContent,el("info").textContent,heading];
+    [a,b].forEach((s,i)=>{
+      const name="Version "+(i?next:prev);
+      const counts=s.low+" of "+s.total+" reviews rated 1–2 stars";
+      const avg=s.avg.toFixed(2)+" average stars";
+      write("name"+i,name);write("pct"+i,fmt(s.rate)+"%");write("count"+i,counts);write("avg"+i,avg);
+      el("bar"+i).style.width=s.rate+"%";
+      lines.push([name,counts,fmt(s.rate)+"%",avg].join(" · "));
+    });
+    const note="Change in 1–2 star count "+signed(b.low-a.low)+" · Average stars "+signed(stars);
+    const caution=(Math.min(a.total,b.total)<30?"Small sample. At least one group has fewer than 30 reviews. ":"")+"These shares describe the selected reviews. Check matching markets and time windows.";
+    write("summary",note);write("caveat",caution);report=lines.concat(note,caution).join("\n");
+    el("result").hidden=false;el("save").disabled=el("copy").disabled=false;
+  }catch(err){write("warn",err.message)}
+}
+function render(input,demo){
+  table=read(input);
+  const keys=[...table.groups.keys()];
+  write("label",demo?"Illustrative data · App ratings":"Your local report");
+  write("info",table.used+" reviews · "+table.skipped+" rows skipped"+(table.withID?" · Unique review IDs":" · No IDs supplied. Check for duplicates."));
+  for(const [index,name] of ["before","after"].entries()){
+    const sel=el(name);sel.replaceChildren(new Option("Select version",""));
+    for(const k of keys)sel.add(new Option(k+" ("+table.groups.get(k).total+")",k));
+    sel.value=demo?keys[index]:"";
+  }
+  el("panel").hidden=false;draw();
+}
+function save(data,name,type){
+  const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement("a");
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);
+}
+el("file").onchange=async event=>{
+  const file=event.target.files[0];event.target.value="";if(!file)return;
+  const n=++seq;el("panel").hidden=true;write("warn","");table=null;report="";
+  try{
+    if(file.size>8*1024*1024)throw Error("Choose a file under 8 MiB.");
+    const input=await file.text();
+    if(n===seq)render(input,false);
+  }catch(err){if(n===seq)write("warn",err instanceof SyntaxError?"Check the JSON format. Expected an array of review rows.":err.message)}
+};
+el("before").onchange=el("after").onchange=draw;
+el("demo").onclick=()=>{seq++;render(sample(),true)};
+el("download").onclick=()=>save(sample(),"ratings-sample.csv","text/csv");
+el("save").onclick=()=>save(report,"release-delta-report.txt","text/plain");
+el("copy").onclick=async()=>{try{await navigator.clipboard.writeText(report);write("status","Copied")}catch{write("status","Please use Download QA report instead.")}};
+render(sample(),true);
+</script>
+</body>
+</html>
