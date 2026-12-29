@@ -13,6 +13,10 @@ Did the latest release get more low ratings because it reached more people? Comp
 
 Two more low ratings, yet their share fell by one percentage point. A small change like this can easily be noise. Check the underlying complaints before making a release decision.
 
+**Need a weekly report in Sheets, n8n or your QA tracker?** [Request an integration](https://github.com/volkrist/releasedelta-ratings/issues/new?title=Integration%20request%20%E2%80%93%20&body=Source%20and%20file%20type%3A%0ADesired%20output%20and%20frequency%3A%0AColumn%20names%20or%20two%20invented%20rows%3A%0A%0APublic%20issue.%20No%20customer%20data%2C%20keys%2C%20private%20links%20or%20raw%20exports.) with the column names, the output you need and two invented rows. This issue is public. For a private conversation, message Alex on [RapidAPI](https://rapidapi.com/AlexSHVETSOV/api/releasedelta-app-review-analytics).
+
+[Merge overlapping Apify exports](#merge-daily-apify-exports) · [Compare two markets](#weekly-report-for-multiple-apps) · [Prepare an API request](#compare-complaint-topics-for-one-market)
+
 ## Run it locally
 
 1. Download `ratings.html` and open it in your browser. It works offline without packages, a key or a sign-up.
@@ -45,6 +49,31 @@ In the synthetic Northstar example, low ratings across both markets fell from 40
 The templates use aggregate counts only and contain no network calls. Keep each comparison to equivalent time windows. Use the count of one- and two-star reviews for each Low column and the count of all reviews for each Total column. The change is in percentage points. The 30-review threshold flags small samples for separate interpretation.
 
 For a custom export, [request an integration](https://github.com/volkrist/releasedelta-ratings/issues) with invented rows and the output format you need.
+
+## Merge daily Apify exports
+
+A daily scrape can repeat yesterday’s reviews. A customer can also change a rating when they update an app. [Download the local merger](https://github.com/volkrist/releasedelta-ratings/raw/refs/heads/main/merge-reviews.mjs) to keep one latest observation per review in each country. It uses Node.js 20+ and makes no network calls.
+
+```sh
+node merge-reviews.mjs --demo
+node merge-reviews.mjs 1001 ios 2.4 2.5 monday.json tuesday.json > markets.json
+```
+
+Replace the app ID, versions and filenames. Use `play` for Android. Select one source, consistent language settings, comparable time windows and the full rating range. Supply JSON arrays. These independent examples follow the documented fields of [Steadyline](https://apify.com/steadyline/app-store-reviews), [Cleanrow](https://apify.com/cleanrow/app-store-play-reviews), [Clearfeed](https://apify.com/clearfeed-data/app-store-google-play-reviews) and [Steadyrow](https://apify.com/steadyrow/app-reviews). For Steadyline, use the review’s `appVersion`. App metadata rows are ignored.
+
+In the synthetic demo, review **b** moves from 2 stars on 2.4 to 4 stars on 2.5. The old 2-star observation disappears before counting. US ends at 0/1 versus 1/2 low ratings. GB has only one release and stays out of the comparison. This tiny example illustrates counting only.
+
+[Open the portfolio report](https://release-delta-reviews.lithegleam2.chatgpt.site/portfolio?utm_source=github&utm_medium=readme&utm_campaign=merge) and load `markets.json`. The report file contains aggregate counts. Diagnostics go to stderr. Check exclusions, especially undated reviews and conflicting timestamps. Exports can miss edits if a source never updates its timestamps.
+
+### Compare complaint topics for one market
+
+First remove names, personal details and secrets from the review text locally. The optional command below **retains the text**. Inspect the file before sending it anywhere.
+
+```sh
+node merge-reviews.mjs 1001 ios 2.4 2.5 --request US monday.json tuesday.json > request.json
+```
+
+Paste the resulting body into [Compare App Reviews on RapidAPI](https://rapidapi.com/AlexSHVETSOV/api/releasedelta-app-review-analytics) when ready. Each comparison uses one call. [Check current plans](https://rapidapi.com/AlexSHVETSOV/api/releasedelta-app-review-analytics/pricing).
 
 ## From review events to release comparisons
 
