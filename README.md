@@ -15,7 +15,7 @@ Two more low ratings, yet their share fell by one percentage point. A small chan
 
 **Need a weekly report in Sheets, n8n or your QA tracker?** [Request an integration](https://github.com/volkrist/releasedelta-ratings/issues/new?title=Integration%20request%20%E2%80%93%20&body=Source%20and%20file%20type%3A%0ADesired%20output%20and%20frequency%3A%0AColumn%20names%20or%20two%20invented%20rows%3A%0A%0APublic%20issue.%20No%20customer%20data%2C%20keys%2C%20private%20links%20or%20raw%20exports.) with the column names, the output you need and two invented rows. This issue is public. For a private conversation, message Alex on [RapidAPI](https://rapidapi.com/AlexSHVETSOV/api/releasedelta-app-review-analytics).
 
-[Merge overlapping Apify exports](#merge-daily-apify-exports) · [Compare two markets](#weekly-report-for-multiple-apps) · [Prepare an API request](#compare-complaint-topics-for-one-market)
+[Run a CSV report in Python](#csv-to-a-qa-checklist) · [Merge overlapping Apify exports](#merge-daily-apify-exports) · [Compare two markets](#weekly-report-for-multiple-apps) · [Prepare an API request](#compare-complaint-topics-for-one-market)
 
 ## Run it locally
 
@@ -34,6 +34,28 @@ version,rating
 The tool reads the file locally. You can leave out review text, names and email addresses. It accepts up to 8 MiB and 120,000 rows. Common headings like `App Version Name` and `Star Rating` work too.
 
 Keep the store, app, country, language and observation window comparable. Keep the latest revision of each review. Duplicate IDs stop the import when IDs are supplied. Rows without a version are skipped. This describes the reviews in your file. It does not estimate all users' experience.
+
+## CSV to a QA checklist
+
+[Download release_check.py](https://github.com/volkrist/releasedelta-ratings/raw/refs/heads/main/release_check.py) · [View the tests](test_release_check.py) · [RapidAPI plans and limits](https://rapidapi.com/AlexSHVETSOV/api/releasedelta-app-review-analytics/pricing)
+
+Python 3.9+ with no extra packages. Run `python release_check.py` for a local example. Use one app, store, market and language per file, with comparable observation windows. Supply a comma-separated UTF-8 CSV with headers `version,rating,text`. Include `review_id` if available. Resolve repeated IDs and edits before comparing. Keep version labels as text. A blank text cell still counts toward the star distribution.
+
+```sh
+python release_check.py reviews.csv --before 2.4 --after 2.5
+```
+
+This prints a local Markdown table of counts, mean stars and low-rating shares. For a QA checklist of rising complaint topics, first remove all personal data and secrets from the text. The local filter catches some patterns only. Inspect the file yourself. Configure `RAPIDAPI_KEY` in your own environment using a local secret manager. Never put a key in a file, message or issue.
+
+```sh
+python release_check.py reviews.csv --before 2.4 --after 2.5 --send --anonymized > qa.md
+```
+
+The second command sends **one** comparison of ratings and text to ReleaseDelta through RapidAPI using your plan. It omits extra fields, including review IDs and authors. No retries or redirects. After a connection error, check usage before trying again. Limits are 5,000 reviews per release, 10,000 UTF-16 units per text, 4 MiB for the JSON request and 16 MiB for the local CSV.
+
+In the built-in synthetic case the low-rating share goes from 20% to 60%. The API's topic breakdown for those same rows flags **Stability** (+40 percentage points) and **Sign-in** (+20). One review can mention both. With only five reviews per version, use these as prompts for QA. The offline command never calls the API or classifies topics.
+
+Run `python test_release_check.py` beside the client to check input handling, privacy filters, request limits and response formatting without an account.
 
 ## Weekly report for multiple apps
 
