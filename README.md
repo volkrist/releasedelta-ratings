@@ -80,7 +80,7 @@ Run `python test_release_check.py` beside the client to check input handling, pr
 
 ## Compare complaints across apps
 
-[Download the offline comparison](https://github.com/volkrist/releasedelta-ratings/raw/refs/heads/main/topic-comparison.html) and open it in a browser. The built-in example is fictional and uses no API calls.
+[Try the comparison in your browser](https://release-delta-reviews.lithegleam2.chatgpt.site/topics) or [download the standalone HTML](https://github.com/volkrist/releasedelta-ratings/raw/refs/heads/main/topic-comparison.html). The built-in example is fictional and uses no API calls.
 
 | Topic | Northstar 2.4 → 2.5 | Orbit 4.1 → 4.2 | Juniper 7 → 8 |
 | --- | ---: | ---: | ---: |
