@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReleaseDelta · Compare app complaints</title>
+<style>
+*{box-sizing:border-box}
+:root{--navy:#142f40;--muted:#456070;--teal:#006d61;--rule:#d1dedc}
+body{background:#f6f8f5;color:var(--navy);margin:0;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1140px;padding:32px clamp(16px,4vw,48px);margin:auto}
+header,.tools,#controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid var(--rule);padding-bottom:18px}
+.brand{font-size:21px;letter-spacing:-.6px;font-weight:760}
+.brand b,.down{color:var(--teal)}
+#mode,.role{font-size:12px;letter-spacing:.05em;text-transform:uppercase;font-weight:700;color:var(--teal)}
+h1{font-size:clamp(31px,4.3vw,49px);line-height:1.08;letter-spacing:-.04em;margin:34px 0 12px;max-width:20em}
+p{margin:8px 0;color:var(--muted);max-width:80ch}
+.tools{margin:22px 0 14px}
+button,input{font:inherit;padding:10px 16px;border:1px solid #90aaa8;border-radius:7px;background:white;color:var(--navy)}
+button{cursor:pointer;font-weight:620}
+button:hover{border-color:var(--navy)}
+button:disabled{opacity:.6}
+#reset,#pick{background:var(--navy);border-color:var(--navy);color:white}
+#reset:hover,#pick:hover{background:var(--teal)}
+input{width:min(315px,100%);min-width:0}
+[hidden]{display:none!important}
+#status{font-weight:600}
+#insight{margin:24px 0 0;padding:17px 19px;border-left:4px solid var(--teal);background:#e4f0eb;font-weight:640;max-width:none;color:var(--navy)}
+#sheet{overflow:auto;background:white;border:1px solid var(--rule);margin:15px 0}
+table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+th,td{min-width:152px;max-width:295px;overflow-wrap:anywhere;border-bottom:1px solid var(--rule);padding:17px;vertical-align:top}
+th:first-child{min-width:110px;position:sticky;left:0;background:#fff;border-right:1px solid var(--rule)}
+thead th,thead th:first-child{background:#edf2f2}
+th:nth-child(2),td:nth-child(2){background:#eef8f5}
+tr:last-child td,tbody tr:last-child th{border-bottom:0}
+.role,.counts{display:block;margin-top:4px}
+.counts,footer,#small{font-size:14px;color:var(--muted)}
+.up,#small{color:#9c3817}
+strong{font-size:20px}
+.remove{background:transparent;font-size:14px;text-decoration:underline;border:0;padding:4px 0;color:var(--muted)}
+footer{border-top:1px solid var(--rule);margin-top:24px;padding-top:12px}
+footer p{max-width:95ch}
+@page{size:landscape;margin:12mm}
+@media print{
+  body,main{background:white;padding:0;font-size:11pt}
+  .tools,#controls,#status,.remove,.instructions{display:none!important}
+  #sheet{overflow:visible}th,td{min-width:0;padding:6px}th:first-child{min-width:0;position:static}
+  table{table-layout:fixed}tr{break-inside:avoid}strong{font-size:12pt}h1{font-size:22pt}
+  .counts,footer,.role{font-size:9pt}
+}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand">Release<b>Delta</b></div><span id="mode"></span></header>
+<h1>Which complaints rose across apps?</h1>
+<p>Compare the change after each app’s update. Choose the same store, market, language and time windows for every app.</p>
+<div class="tools">
+  <button id="reset">Use my files</button>
+  <button id="sample" hidden>Load example</button>
+  <button id="print">Print / Save PDF</button>
+</div>
+<div id="controls" hidden>
+  <label for="label">App and versions</label>
+  <input id="label" maxlength="80" placeholder="e.g. Atlas 3.0 → 3.1" autocomplete="off">
+  <button id="pick"><span id="pickText">Add my app</span> · JSON</button>
+  <input id="file" aria-label="Select a comparison response" type="file" accept=".json,application/json" hidden>
+</div>
+<p id="status" role="status"></p>
+<p id="insight" aria-live="polite"></p>
+<p id="small" hidden>At least one version has fewer than 30 reviews. A handful of reviews can move the result substantially.</p>
+<div id="sheet" role="region" aria-label="App results" tabindex="0">
+  <table aria-label="Change in share of reviews by topic and app">
+    <thead id="head"></thead><tbody id="body"></tbody>
+  </table>
+</div>
+<footer>
+<p><b>How to read this.</b> Each cell shows the change in percentage points (pp), then the count of 1–2 star reviews tagged with the topic divided by all reviews for the earlier and later versions. A rise means the topic took a larger share. Changes are rounded to 0.1 pp. Topics can overlap. “Not reported” means the topic was absent from the response. It may still have occurred.</p>
+<p>Rows follow the change in your app, largest first. These samples can guide a QA check but cannot establish what caused a change.</p>
+<p class="instructions"><b>Use your data.</b> Add one saved ReleaseDelta <code>POST /v1/compare</code> response per app, up to six apps. Start with yours. Use short aliases without personal details. Only the labels, topic names and counts appear in the report. Files stay in this tab. Reloading restores the example.</p>
+</footer>
+</main>
+<script>
+"use strict";
+const LIMIT = 6;
+const demo = [
+  ["Northstar · 2.4 → 2.5", 100, 100, [["Stability",4,14],["Sign-in",3,7],["Ads",6,3]]],
+  ["Orbit · 4.1 → 4.2", 150, 200, [["Stability",9,16],["Sign-in",3,12]]],
+  ["Juniper · 7 → 8", 200, 100, [["Stability",12,5],["Sign-in",8,8],["Ads",8,4]]]
+];
+function cleanName(value) {
+  if (typeof value !== "string" || !value.trim() || value.length > 80 ||
+      /[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069<>]/u.test(value))
+    throw Error("Use a short, single-line name for each app and topic (1–80 characters).");
+  return value.trim().normalize("NFC").replace(/\s+/gu, " ");
+}
+function add(existing, name, result) {
+  const label = cleanName(name);
+  if (existing.length >= LIMIT) throw Error("Remove a comparison before adding another.");
+  if (existing.some(a => a.label.toLowerCase() === label.toLowerCase()))
+    throw Error("That label already exists. Use a distinct app and version pair.");
+  const b = result?.baseline?.reviews, c = result?.current?.reviews;
+  if (![b,c].every(n => Number.isSafeInteger(n) && n > 0) ||
+      !Array.isArray(result?.issues) || result.issues.length > 100)
+    throw Error("Choose a comparison response with positive baseline and current review totals and an issues list.");
+  const topics = new Map();
+  for (const item of result.issues) {
+    const topic = cleanName(item?.topic), id = topic.toLowerCase();
+    if (topics.has(id)) throw Error("The same topic occurs twice in this file.");
+    const {before,now} = item;
+    if (!Number.isSafeInteger(before) || !Number.isSafeInteger(now) ||
+        before < 0 || now < 0 || before > b || now > c)
+      throw Error("Topic counts must be whole numbers within the corresponding review totals.");
+    topics.set(id,{topic,before,now,delta:100*(now/c-before/b)});
+  }
+  return [...existing,{label,b,c,topics}];
+}
+function samples() {
+  return demo.reduce((apps,[name,b,c,data]) => add(apps,name,{
+    baseline:{reviews:b}, current:{reviews:c},
+    issues:data.map(([topic,before,now]) => ({topic,before,now}))
+  }),[]);
+}
+function matrix(apps) {
+  const names = new Map();
+  for (const app of apps) for (const [id,t] of app.topics)
+    if (!names.has(id)) names.set(id,t.topic);
+  const rows = Array.from(names,([id,topic]) => ({topic,values:apps.map(a=>a.topics.get(id))}));
+  return rows.sort((x,y) => ((y.values[0]?.delta ?? -101) - (x.values[0]?.delta ?? -101))
+    || x.topic.localeCompare(y.topic));
+}
+function change(v) {
+  const n = Math.round(Math.abs(v)*10);
+  if (!n) return "0.0 pp";
+  return (v > 0 ? "+" : "−") + (n/10).toFixed(1) + " pp";
+}
+function evidence(a,t) {
+  return t.before+"/"+a.b+" → "+t.now+"/"+a.c;
+}
+function takeaway(apps, rows) {
+  if (!apps.length) return "Add your app first. It will stay in the first column.";
+  if (!rows.length) return "No complaint topics were reported in these files.";
+  const top = rows[0], own = top.values[0];
+  if (!own) return "Your app has no reported topics. Other apps are shown for reference.";
+  if (change(own.delta)[0] !== "+") return "No reported topic rose in your app at this precision.";
+  const other = top.values.slice(1).filter(Boolean);
+  const higher = other.filter(t=>change(t.delta)[0]==="+").length;
+  const context = apps.length === 1 ? "Add another app to compare." :
+    other.length ? "It also rose in "+higher+" of "+other.length+" other apps reporting this topic." :
+    "No other app reported this topic.";
+  return top.topic+" rose most in "+apps[0].label+" ("+change(own.delta)+"). "+context;
+}
+const byId = id => document.getElementById(id);
+const pick = byId("file"), label = byId("label"), statusLine = byId("status");
+let apps = samples(), showingDemo = true;
+function node(tag, text, className) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (className) el.className = className;
+  return el;
+}
+function render() {
+  const rows = matrix(apps);
+  byId("mode").textContent = showingDemo ? "Fictional example" : "Your files · Local only";
+  byId("insight").textContent = takeaway(apps,rows);
+  byId("controls").hidden = showingDemo || apps.length >= LIMIT;
+  byId("reset").textContent = showingDemo ? "Use my files" : "Clear all";
+  byId("sample").hidden = showingDemo || !!apps.length;
+  byId("print").hidden = !apps.length;
+  byId("pickText").textContent = apps.length ? "Add comparison" : "Add my app";
+  byId("small").hidden = !apps.some(a => Math.min(a.b,a.c) < 30);
+  byId("sheet").hidden = !apps.length;
+  const header = node("tr","");
+  const start = node("th","Complaint");
+  start.scope = "col";
+  header.append(start);
+  apps.forEach((a,i) => {
+    const th = node("th",a.label);
+    th.scope = "col";
+    th.append(node("span",i ? "Comparison" : "Your app","role"));
+    if (i && !showingDemo) {
+      const remove = node("button","Remove","remove");
+      remove.setAttribute("aria-label","Remove " + a.label);
+      remove.onclick = () => {
+        apps = apps.filter(item => item !== a);
+        statusLine.textContent = a.label + " removed.";
+        render();
+      };
+      th.append(remove);
+    }
+    header.append(th);
+  });
+  byId("head").replaceChildren(header);
+  const body = byId("body");
+  body.replaceChildren();
+  for (const {topic,values} of rows) {
+    const tr = node("tr",""), name = node("th",topic);
+    name.scope = "row";
+    tr.append(name);
+    values.forEach((t,i) => {
+      const cell = node("td","");
+      if (t) {
+        const delta = change(t.delta);
+        cell.append(node("strong",delta,delta[0] === "+" ? "up" : delta[0] === "−" ? "down" : ""),
+          node("span",evidence(apps[i],t),"counts"));
+      } else cell.append(node("span","Not reported","counts"));
+      tr.append(cell);
+    });
+    body.append(tr);
+  }
+}
+function reset(example) {
+  showingDemo = example;
+  apps = example ? samples() : [];
+  statusLine.textContent = label.value = pick.value = "";
+  render();
+  if (!example) label.focus();
+}
+byId("sample").onclick = () => reset(true);
+byId("reset").onclick = () => reset(false);
+byId("print").onclick = () => window.print();
+byId("pick").onclick = () => {
+  statusLine.textContent = "";
+  if (!label.value.trim()) {
+    statusLine.textContent = "Type an app alias and versions first.";
+    label.focus();
+    return;
+  }
+  pick.click();
+};
+pick.onchange = async () => {
+  const file = pick.files[0];
+  pick.value = "";
+  if (!file || showingDemo) return;
+  const prior = apps, alias = label.value;
+  byId("pick").disabled = true;
+  try {
+    if (file.size > 524288) throw Error("Select a JSON response of 512 KiB or less.");
+    let json;
+    try { json = JSON.parse((await file.text()).replace(/^\uFEFF/,"")); }
+    catch { throw Error("Could not read the file. Choose the saved JSON response."); }
+    if (apps !== prior) return;
+    apps = add(prior,alias,json);
+    label.value = "";
+    statusLine.textContent = "Added " + apps.at(-1).label + ".";
+    render();
+  } catch (e) {
+    if (apps === prior) statusLine.textContent = e.message;
+  } finally { byId("pick").disabled = false; }
+};
+render();
+</script>
+</body>
+</html>
