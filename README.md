@@ -1,23 +1,31 @@
-# ReleaseDelta · App ratings by version
+# ReleaseDelta · Which app complaints rose after the update?
 
-[Try the interactive sample](https://release-delta-reviews.lithegleam2.chatgpt.site/ratings?utm_source=github&utm_medium=readme&utm_campaign=ratings) · [Download the standalone HTML](https://github.com/volkrist/releasedelta-ratings/raw/refs/heads/main/ratings.html) · [Report an import issue](https://github.com/volkrist/releasedelta-ratings/issues)
+Give QA a short list of things to reproduce. Compare two versions of one app using the reviews you already export from Google Play or the App Store.
 
-Did the latest release get more low ratings because it reached more people? Compare the share of 1–2 star reviews alongside the raw counts.
+**Example QA ticket · 2.4 → 2.5**
 
-| Synthetic example | Version 2.4 | Version 2.5 |
-| --- | ---: | ---: |
-| Reviews | 100 | 200 |
-| Reviews with 1–2 stars | 4 | 6 |
-| Share with 1–2 stars | 4% | 3% |
-| Mean rating | 3.88 | 3.91 |
+In this fictional sample, 1–2 star reviews rose from **1 of 5 (20%) to 3 of 5 (60%)**. Check startup first.
 
-Two more low ratings, yet their share fell by one percentage point. A small change like this can easily be noise. Check the underlying complaints before making a release decision.
+| Complaint in low ratings | 2.4 | 2.5 | Suggested QA check |
+| --- | ---: | ---: | --- |
+| Stability | 0 | 2 | Upgrade from 2.4, close the app and launch it again. Check whether it reaches the home screen. |
+| Sign-in | 0 | 1 | Sign out and sign back in with a test account. Record any error. |
 
-**Need a weekly report in Sheets, n8n or your QA tracker?** [Request an integration](https://github.com/volkrist/releasedelta-ratings/issues/new?title=Integration%20request%20%E2%80%93%20&body=Source%20and%20file%20type%3A%0ADesired%20output%20and%20frequency%3A%0AColumn%20names%20or%20two%20invented%20rows%3A%0A%0APublic%20issue.%20No%20customer%20data%2C%20keys%2C%20private%20links%20or%20raw%20exports.) with the column names, the output you need and two invented rows. This issue is public. For a private conversation, message Alex on [RapidAPI](https://rapidapi.com/AlexSHVETSOV/api/releasedelta-app-review-analytics).
+[See the ten sample reviews](release_check.py#L16) · [Inspect the expected topic counts](test_release_check.py#L9)
 
-[Run a CSV report in Python](#csv-to-a-qa-checklist) · [Merge overlapping Apify exports](#merge-daily-apify-exports) · [Compare two markets](#weekly-report-for-multiple-apps) · [Prepare an API request](#compare-complaint-topics-for-one-market)
+The checks are suggestions. With five reviews per version, the counts alone cannot establish that the update caused a bug.
+
+**[Turn a review CSV into a QA checklist](#csv-to-a-qa-checklist)**
+
+[Try the ratings demo](https://release-delta-reviews.lithegleam2.chatgpt.site/ratings?utm_source=github&utm_medium=readme&utm_campaign=ratings) to count ratings locally for free. For complaint topics, remove personal data first. With `--send --anonymized`, the Python client sends text and ratings for both releases in one API request. [RapidAPI plans](https://rapidapi.com/AlexSHVETSOV/api/releasedelta-app-review-analytics/pricing) include BASIC (5 requests per month, free) and PRO (300 requests per month, $9). Both have hard request caps.
+
+**Need this report in Sheets, n8n or your issue tracker?** [Describe the integration](https://github.com/volkrist/releasedelta-ratings/issues/new?title=Integration%20request%20%E2%80%94%20&body=What%20should%20the%20report%20help%20you%20decide%3F%0ASource%20and%20column%20names%20%28two%20invented%20rows%20only%29%0ADestination%20and%20frequency%0AWhat%20would%20count%20as%20a%20successful%20first%20report%3F%0AIs%20this%20a%20paid%20integration%20request%20or%20a%20question%20about%20the%20existing%20tool%3F%0A%0AThis%20issue%20is%20public.%20Do%20not%20post%20files%2C%20real%20reviews%2C%20identifiers%2C%20keys%2C%20private%20links%20or%20contact%20details.) with two invented rows and what a successful report should contain. Issues are public. For private inquiries, message Alex on [RapidAPI](https://rapidapi.com/AlexSHVETSOV/api/releasedelta-app-review-analytics). Keep real reviews, keys and customer details out of messages.
+
+[Merge overlapping Apify exports](#merge-daily-apify-exports) · [Compare two markets](#weekly-report-for-multiple-apps) · [Prepare an API request](#compare-complaint-topics-for-one-market)
 
 ## Run it locally
+
+[Try the interactive sample](https://release-delta-reviews.lithegleam2.chatgpt.site/ratings?utm_source=github&utm_medium=readme&utm_campaign=ratings) · [Download the standalone HTML](https://github.com/volkrist/releasedelta-ratings/raw/refs/heads/main/ratings.html) · [Report an import issue](https://github.com/volkrist/releasedelta-ratings/issues)
 
 1. Download `ratings.html` and open it in your browser. It works offline without packages, a key or a sign-up.
 2. Choose a UTF-8 CSV or a JSON array with at least two versions and integer ratings from 1 to 5. The example below is a separate four-row import you can save as `demo.csv`.
@@ -34,6 +42,19 @@ version,rating
 The tool reads the file locally. You can leave out review text, names and email addresses. It accepts up to 8 MiB and 120,000 rows. Common headings like `App Version Name` and `Star Rating` work too.
 
 Keep the store, app, country, language and observation window comparable. Keep the latest revision of each review. Duplicate IDs stop the import when IDs are supplied. Rows without a version are skipped. This describes the reviews in your file. It does not estimate all users' experience.
+
+### How a larger sample changes the picture
+
+Compare the share of 1–2 star reviews alongside the raw counts.
+
+| Synthetic example | Version 2.4 | Version 2.5 |
+| --- | ---: | ---: |
+| Reviews | 100 | 200 |
+| Reviews with 1–2 stars | 4 | 6 |
+| Share with 1–2 stars | 4% | 3% |
+| Mean rating | 3.88 | 3.91 |
+
+Two more low ratings, yet their share fell by one percentage point. A small change like this can easily be noise. Check the underlying complaints before making a release decision.
 
 ## CSV to a QA checklist
 
@@ -53,7 +74,7 @@ python release_check.py reviews.csv --before 2.4 --after 2.5 --send --anonymized
 
 The second command sends **one** comparison of ratings and text to ReleaseDelta through RapidAPI using your plan. It omits extra fields, including review IDs and authors. No retries or redirects. After a connection error, check usage before trying again. Limits are 5,000 reviews per release, 10,000 UTF-16 units per text, 4 MiB for the JSON request and 16 MiB for the local CSV.
 
-In the built-in synthetic case the low-rating share goes from 20% to 60%. The API's topic breakdown for those same rows flags **Stability** (+40 percentage points) and **Sign-in** (+20). One review can mention both. With only five reviews per version, use these as prompts for QA. The offline command never calls the API or classifies topics.
+In the built-in synthetic case the low-rating share goes from 20% to 60%. The [test response](test_release_check.py) for those rows flags **Stability** (+40 percentage points) and **Sign-in** (+20). One review can mention both. With only five reviews per version, use these as prompts for QA. The offline command never calls the API or classifies topics.
 
 Run `python test_release_check.py` beside the client to check input handling, privacy filters, request limits and response formatting without an account.
 
