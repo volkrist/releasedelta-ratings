@@ -21,7 +21,7 @@ The checks are suggestions. With five reviews per version, the counts alone cann
 
 **Need this report in Sheets, n8n or your issue tracker?** [Describe the integration](https://github.com/volkrist/releasedelta-ratings/issues/new?title=Integration%20request%20%E2%80%94%20&body=What%20should%20the%20report%20help%20you%20decide%3F%0ASource%20and%20column%20names%20%28two%20invented%20rows%20only%29%0ADestination%20and%20frequency%0AWhat%20would%20count%20as%20a%20successful%20first%20report%3F%0AIs%20this%20a%20paid%20integration%20request%20or%20a%20question%20about%20the%20existing%20tool%3F%0A%0AThis%20issue%20is%20public.%20Do%20not%20post%20files%2C%20real%20reviews%2C%20identifiers%2C%20keys%2C%20private%20links%20or%20contact%20details.) with two invented rows and what a successful report should contain. Issues are public. For private inquiries, message Alex on [RapidAPI](https://rapidapi.com/AlexSHVETSOV/api/releasedelta-app-review-analytics). Keep real reviews, keys and customer details out of messages.
 
-[Merge overlapping Apify exports](#merge-daily-apify-exports) · [Compare two markets](#weekly-report-for-multiple-apps) · [Prepare an API request](#compare-complaint-topics-for-one-market)
+[Compare complaints across apps](#compare-complaints-across-apps) · [Merge overlapping Apify exports](#merge-daily-apify-exports) · [Compare two markets](#weekly-report-for-multiple-apps) · [Prepare an API request](#compare-complaint-topics-for-one-market)
 
 ## Run it locally
 
@@ -77,6 +77,24 @@ The second command sends **one** comparison of ratings and text to ReleaseDelta 
 In the built-in synthetic case the low-rating share goes from 20% to 60%. The [test response](test_release_check.py) for those rows flags **Stability** (+40 percentage points) and **Sign-in** (+20). One review can mention both. With only five reviews per version, use these as prompts for QA. The offline command never calls the API or classifies topics.
 
 Run `python test_release_check.py` beside the client to check input handling, privacy filters, request limits and response formatting without an account.
+
+## Compare complaints across apps
+
+[Download the offline comparison](https://github.com/volkrist/releasedelta-ratings/raw/refs/heads/main/topic-comparison.html) and open it in a browser. The built-in example is fictional and uses no API calls.
+
+| Topic | Northstar 2.4 → 2.5 | Orbit 4.1 → 4.2 | Juniper 7 → 8 |
+| --- | ---: | ---: | ---: |
+| Stability | +10 pp | +2 pp | −1 pp |
+| Sign-in | +4 pp | +4 pp | +4 pp |
+| Ads | −3 pp | Not reported | 0 pp |
+
+Check Northstar’s stability first. Its share of reviews mentioning stability in a low rating went from 4/100 to 14/100. Sign-in complaints rose by the same amount across all three apps, so check for a shared issue before attributing it to one release.
+
+1. Match the store, market, language and time windows. Save one [comparison response](#compare-complaint-topics-for-one-market) per app as JSON. Each new API comparison uses one call.
+2. Click **Use my files**, enter an alias and both version numbers, then select the response for your app. Add up to five other apps. The first column stays fixed in the comparison order.
+3. Review the counts and use **Print / Save PDF** to keep the report. An absent topic is marked **Not reported**. Only an explicit count of zero is treated as zero.
+
+The viewer runs locally. It needs no API key, makes no requests and works with saved responses. Use aliases you can share and check the report before passing it on.
 
 ## Weekly report for multiple apps
 
