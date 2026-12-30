@@ -150,7 +150,7 @@ function takeaway(apps, rows) {
   const context = apps.length === 1 ? "Add another app to compare." :
     other.length ? "It also rose in "+higher+" of "+other.length+" other apps reporting this topic." :
     "No other app reported this topic.";
-  return top.topic+" rose most in "+apps[0].label+" ("+change(own.delta)+"). "+context;
+  return "The share of reviews with complaints about "+top.topic.toLowerCase()+" rose most in "+apps[0].label+" ("+change(own.delta)+"). "+context;
 }
 const byId = id => document.getElementById(id);
 const pick = byId("file"), label = byId("label"), statusLine = byId("status");
